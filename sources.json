@@ -525,14 +525,14 @@
   "update": {
     "note": "নতুন অ্যাপ ভার্সন বের করলে এখানে সংখ্যা বাড়ান — অ্যাপ খুললেই আপডেট করতে বলবে। force=true হলে আপডেট না করে অ্যাপ চলবে না। Android-এ versionCode (পূর্ণ সংখ্যা, build.gradle-এর সাথে মেলে), Windows-এ version (যেমন 1.5.0, package.json-এর সাথে মেলে)।",
     "android": {
-      "versionCode": 16,
-      "versionName": "1.7.0",
+      "versionCode": 17,
+      "versionName": "1.7.1",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV.apk",
-      "notes": "বাধ্যতামূলক আপডেট: সমিতির সাইট এখন অ্যাপের ভেতরেই (প্রিন্ট, রিপোর্ট পপআপ, মেনু সহ), নতুন GitHub লিংক ও বিকল্প লিংক"
+      "notes": "বাধ্যতামূলক আপডেট: সমিতির সাইট এখন অ্যাপের ভেতরেই (প্রিন্ট, রিপোর্ট পপআপ, মেনু সহ), নতুন GitHub লিংক ও বিকল্প লিংক; লোগো নেই এমন চ্যানেলে বন্ধুমহল টিভির লোগো"
     },
     "windows": {
-      "version": "1.9.4",
+      "version": "1.9.5",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV-Setup.exe",
       "portableUrl": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV-Portable.exe",
