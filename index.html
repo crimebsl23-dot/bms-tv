@@ -509,9 +509,17 @@ h1.site-title{font-family:var(--font-display);font-weight:600;font-size:2rem;lin
         <div class="ctrl-item"><button class="icon-btn" id="rotateBtn"><i class="fas fa-mobile-screen-button"></i></button><span class="label">ল্যান্ডস্কেপ</span></div>
         <div class="ctrl-item"><button class="icon-btn" id="portraitBtn"><i class="fas fa-mobile"></i></button><span class="label">পোর্ট্রেট</span></div>
       </div>
-      <div class="server-row" id="serverRow" style="display:none;">
-        <span class="server-label"><i class="fas fa-server"></i> সার্ভার:</span>
-        <div id="serverBtns"></div>
+      <div class="server-row" id="serverRow" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div id="serverGroup" style="display:none;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="server-label"><i class="fas fa-server"></i> সার্ভার:</span>
+          <div id="serverBtns" style="display:inline-flex;gap:5px;flex-wrap:wrap;"></div>
+        </div>
+        <div id="netModeGroup" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto;">
+          <span class="server-label"><i class="fas fa-signal"></i> নেট মোড:</span>
+          <button type="button" class="srv-btn" data-net="auto" onclick="setBmsNetMode('auto')">অটো</button>
+          <button type="button" class="srv-btn" data-net="low" onclick="setBmsNetMode('low')">লো নেট</button>
+          <button type="button" class="srv-btn" data-net="hd" onclick="setBmsNetMode('hd')">HD</button>
+        </div>
       </div>
     </div>
   </div>
@@ -611,18 +619,18 @@ function closeTV() {
   document.body.style.overflow = '';
   const v = document.getElementById('video');
   if (v) { v.pause(); }
-  if (window._tvHls) { window._tvHls.destroy(); window._tvHls = null; }
+  if (window._tvHls) { window._tvHls.destroy(); window._tvHls = null; } clearTimeout(window._hlsRetryTimer); clearTimeout(window._goodSrvTimer); clearTimeout(window._stableResetTimer); clearTimeout(window._bufShowTimer); clearInterval(window._stallTimer); if (window._nativeAbort) { try { window._nativeAbort.abort(); } catch(e) {} window._nativeAbort = null; }
 }
 
 /* ===== M3U Sources ===== */
 let M3U_SOURCES = [];
 // পুরনো (৩২ হাজার চ্যানেলের) ক্যাশ একবার মুছে ফেলার জন্য ভার্সন
-const TV_CACHE_VER = 'v7-bms-tv';
+const TV_CACHE_VER = 'v7-smooth-tsports';
 (function(){
   try {
     if (localStorage.getItem('bms_tv_ver') !== TV_CACHE_VER) {
       Object.keys(localStorage).forEach(function(k){
-        if (k.indexOf('bms_tv_src_')===0 || k==='bms_tv_ch' || k==='bms_tv_st' || k==='bms_mirrors' || k==='bms_tv_sources') localStorage.removeItem(k);
+        if (k.indexOf('bms_tv_src_')===0 || k==='bms_tv_ch' || k==='bms_tv_st') localStorage.removeItem(k);
       });
       localStorage.setItem('bms_tv_ver', TV_CACHE_VER);
     }
@@ -639,51 +647,29 @@ window._chServers = {};
 let _bgCheckRunning = false;
 
 
-/* মিরর ঠিকানাগুলো (bmsShowApps চালানোর আগেই ঘোষণা — TDZ এড়াতে) */
-const BMS_MIRRORS = ['https://bms-tv.sumon-uhf.workers.dev', 'https://bms-tv.bondhumoholsomiti-2013-775.workers.dev', 'https://raw.githubusercontent.com/crimebsl23-dot/bms-tv/main'];
-function bmsEsc(s) {
-  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-}
 /* অ্যাপ ডাউনলোড বাটন — লিংক sources.json-এর "apps" থেকে আসে */
-const BMS_DEFAULT_APPS = {
-  android:{label:'অ্যান্ড্রয়েড অ্যাপ (APK)',url:'https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV.apk'},
-  windows:{label:'উইন্ডোজ ইনস্টলার (Setup EXE)',url:'https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Setup.exe'},
-  windows_portable:{label:'উইন্ডোজ পোর্টেবল (ইনস্টল ছাড়া)',url:'https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Portable.exe'}
-};
+function bmsFixTvUrl(u) {
+  return String(u || '').replace(
+    /^(https?:\/\/github\.com\/crimebsl23-dot\/)bms(\/releases\/latest\/download\/BondhumohalTV)/i,
+    '$1bms-tv$2'
+  );
+}
 function bmsDirect(u) {
   /* গুগল ড্রাইভের শেয়ার-লিংক দিলে নিজে থেকে সরাসরি-ডাউনলোড লিংক হয়ে যায় (ড্রাইভের পেজ খুলবে না) */
   const m = (u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^#]*id=)([\w-]+)/);
   return m ? 'https://drive.usercontent.google.com/download?id=' + m[1] + '&export=download&confirm=t' : u;
 }
-function bmsRenderApps(appsObj) {
-  const apps = appsObj || BMS_DEFAULT_APPS;
+async function bmsShowApps() {
+  const fb = {android:{label:'অ্যান্ড্রয়েড অ্যাপ (APK)',url:'https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV.apk'}};
+  let apps = fb;
+  try { const r = await fetch('sources.json?t=' + Date.now(), {cache:'no-cache'}); if (r.ok) { const j = await r.json(); if (j.apps) apps = j.apps; } } catch(e) {}
   const box = document.getElementById('bmsAppBtns'), wrap = document.getElementById('bmsApps');
   if (!box || !wrap) return;
-  const icon = {android:'fa-brands fa-android', apk:'fa-brands fa-android', windows:'fa-brands fa-windows', exe:'fa-brands fa-windows', windows_portable:'fa-brands fa-windows'};
-  const html = Object.keys(apps).filter(function(k){ return apps[k] && (apps[k].url || '').length > 3; }).map(function(k) {
-    return '<a href="' + bmsEsc(bmsDirect(apps[k].url)) + '" download rel="noopener" style="text-decoration:none;background:#f5b942;color:#0a0c10;border-radius:999px;padding:6px 14px;font-weight:600;"><i class="' + (icon[k] || 'fas fa-download') + '"></i> ' + bmsEsc(apps[k].label || k) + '</a>';
+  const icon = {android:'fa-brands fa-android', windows:'fa-brands fa-windows', windows_portable:'fa-brands fa-windows'};
+  box.innerHTML = Object.keys(apps).filter(function(k){ return apps[k] && (apps[k].url || '').length > 3; }).map(function(k) {
+    return '<a href="' + bmsDirect(bmsFixTvUrl(apps[k].url)) + '" download style="text-decoration:none;background:#f5b942;color:#0a0c10;border-radius:999px;padding:6px 14px;font-weight:600;"><i class="' + (icon[k] || 'fas fa-download') + '"></i> ' + (apps[k].label || k) + '</a>';
   }).join('');
-  box.innerHTML = html;
-  wrap.style.display = html ? 'block' : 'none';
-}
-async function bmsShowApps() {
-  bmsRenderApps(BMS_DEFAULT_APPS);
-  if (window._bmsLoadedApps) { bmsRenderApps(window._bmsLoadedApps); return; }
-  const urls = ['sources.json'].concat(BMS_MIRRORS.map(function(b){ return b.replace(/\/$/, '') + '/sources.json'; }));
-  for (const baseUrl of urls) {
-    try {
-      const c = new AbortController(); const t = setTimeout(function(){ c.abort(); }, 6000);
-      const r = await fetch(baseUrl + '?t=' + Date.now(), { signal: c.signal, cache: 'no-cache' });
-      clearTimeout(t);
-      if (!r.ok) continue;
-      const j = await r.json();
-      if (j && (j.apps || j.downloads)) {
-        window._bmsLoadedApps = j.apps || j.downloads;
-        bmsRenderApps(window._bmsLoadedApps);
-        return;
-      }
-    } catch(e) {}
-  }
+  if (box.innerHTML) wrap.style.display = 'block';
 }
 document.addEventListener('DOMContentLoaded', bmsShowApps);
 if (document.readyState !== 'loading') bmsShowApps();
@@ -701,10 +687,7 @@ const BMS_FALLBACK_SOURCES = [
   {url:'https://iptv-org.github.io/iptv/categories/movies.m3u', label:'Movies', priority:1},
   {url:'https://iptv-org.github.io/iptv/categories/music.m3u', label:'Music', priority:1},
   {url:'https://iptv-org.github.io/iptv/categories/kids.m3u', label:'Kids', priority:1},
-  {url:'https://iptv-org.github.io/iptv/categories/religious.m3u', label:'Religious', priority:1},
-  {url:'https://raw.githubusercontent.com/mahmudulbisd/iptv-flow-sources/refs/heads/main/streampulse.m3u', label:'StreamPulse', priority:1},
-  {url:'https://raw.githubusercontent.com/mahmudulbisd/iptv-flow-sources/refs/heads/main/mahmud-picks.m3u', label:'Mahmud Picks', priority:1},
-  {url:'https://raw.githubusercontent.com/Shadmanislam/bdiptv/master/BD%20IPTV.m3u', label:'BD IPTV', priority:1, keep:['বাংলাদেশ চ্যানেল','বাংলা নিউজ'], forceGroup:'Bangladesh', keepNames:['alpona','probashi bangla','nokshi','rang iptv','deshe bideshe','royal tv','nrb iptv','nrb connect','varendra','nan tv','71 bangla','joy jatra','pan vision','channel tt','channel s bd','mtv bangla','cumilla 24','tollywood','nandan tv','digi bangla','torongo','qtv bangla','al dawah','medina tv','iqra bangla','azan tv','nagorik','movie bangla','anando tv','my cinema','atn music','atn islam','rtv music','jhanjar','shomoy','independent','channel 9','jamuna','rtv hd','maasranga','atn bangla','gazi','ekattor','my tv']}
+  {url:'https://iptv-org.github.io/iptv/categories/religious.m3u', label:'Religious', priority:1}
 ];
 /* ===== অ্যাপ ডাউনলোড বাটন (লিংক আসে sources.json-এর "downloads" থেকে) ===== */
 function bmsRenderDownloads(d) {
@@ -720,7 +703,7 @@ function bmsRenderDownloads(d) {
     }
     box.innerHTML = items.map(function(x){
       const it = d[x[0]];
-      return '<a href="' + it.url.replace(/"/g,'&quot;') + '" download rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:' + x[2] + ';color:#fff;font-weight:600;text-decoration:none;font-size:14px;"><i class="fab ' + x[1] + '"></i>' + (it.label || x[0]).replace(/</g,'&lt;') + ' ডাউনলোড</a>';
+      return '<a href="' + bmsFixTvUrl(it.url).replace(/"/g,'&quot;') + '" download rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:' + x[2] + ';color:#fff;font-weight:600;text-decoration:none;font-size:14px;"><i class="fab ' + x[1] + '"></i>' + (it.label || x[0]).replace(/</g,'&lt;') + ' ডাউনলোড</a>';
     }).join('');
   } catch(e) {}
 }
@@ -728,11 +711,11 @@ function bmsRenderDownloads(d) {
 const BMS_DEFAULT_FILTERS = {sportsPopularOnly:{enabled:true, exemptLabels:["বন্ধুমহল"], names:["espn", "sky sports", "bein", "tnt sport", "bt sport", "fox sports", "fox cricket", "nbc sports", "cbs sports", "tsn", "sportsnet", "dazn", "eurosport", "star sports", "sony sports", "sony ten", "ten sports", "ten cricket", "willow", "ptv sports", "t sports", "tsports", "gtv", "gazi", "a sports", "dd sports", "supersport", "astro", "nfl", "nba", "nhl", "mlb", "ufc", "wwe", "fifa", "red bull", "real madrid", "barca", "golf channel", "pga", "tennis channel", "tennis tv", "canal+ sport", "movistar", "sport tv", "sporttv", "premier sports", "eleven sports", "ssc", "arena sport", "cricket gold", "fancode", "laliga", "bundesliga", "premier league", "formula", "f1", "motogp", "fite", "pfl", "cricbuzz", "unite8"]},categoryPopular:{"enabled": true, "exemptLabels": ["বন্ধুমহল"], "note": "এই ক্যাটাগরিগুলোতে শুধু যাদের নামে এই শব্দগুলোর কোনোটি আছে সেগুলো থাকবে (বাকিগুলো বাদ)। ক্যাটাগরির নাম/শব্দ বদলানো বা বাড়ানো যায়। বন্ধ করতে enabled=false।", "categories": {"আন্তর্জাতিক নিউজ": ["bbc", "cnn", "al jazeera", "aljazeera", "sky news", "deutsche welle", "france 24", "euronews", "nhk", "cnbc", "bloomberg", "fox news", "ndtv", "india today", "aaj tak", "abp news", "republic", "times now", "wion", "trt world", "cgtn", "arirang", "press tv", "geo news", "abc news", "nbc news", "cbs news", "reuters", "voice of america", "africanews", "al arabiya", "i24", "channel newsasia", "news18", "zee news", "tv9", "ary news", "dawn news", "samaa", "express news", "dw news", "dw english", "dw tv", "russia today", "rt news"], "ধর্মীয়": ["makkah", "makka", "mecca", "madina", "medina", "quran", "qur'an", "sunnah", "haram", "kaaba", "masjid", "madani", "peace tv", "islam", "muslim", "iqra", "qtv", "huda", "ahlebait", "ahl-e-bait", "noor", "majlis", "azan", "adhan", "hidayat", "takbeer", "ramadan", "saudi", "sharjah", "al-kauthar", "kauthar", "tarteel", "tilawat", "zikr", "dhikr", "rahma", "rahmah", "al resalah", "resalah", "ary qtv", "din tv", "deen"]}}};
 window._bmsFilters = BMS_DEFAULT_FILTERS;
 /* Cloudflare-এর দুটি ঠিকানা: একটি বন্ধ থাকলে অন্যটি (এই পাতা যেটা থেকে খুলেছে সেটা আগে)। sources.json-এর "mirrors" দিয়ে আরও যোগ হয়। */
+const BMS_MIRRORS = ['https://bms-tv.sumon-uhf.workers.dev', 'https://bms-tv.bondhumoholsomiti-2013-775.workers.dev', 'https://crimebsl23-dot.github.io/bms'];
 function bmsAbs(base, u) { u = u || ''; return /^https?:\/\//.test(u) ? u : (u ? base.replace(/\/$/, '') + '/' + u.replace(/^\//, '') : ''); }
 async function bmsLoadSources() {
   let extra = []; try { extra = JSON.parse(localStorage.getItem('bms_mirrors') || '[]'); } catch(e) {}
-  const curOrigin = (location.origin || '').replace(/\/$/, '');
-  const bases = [''].concat(BMS_MIRRORS, extra).map(function(b){ return (b || '').replace(/\/$/, ''); }).filter(function(b, i, a){ return a.indexOf(b) === i && (!b || b !== curOrigin); });
+  const bases = [''].concat(BMS_MIRRORS, extra).filter(function(b, i, a){ return a.indexOf(b) === i && b !== location.origin; });
   const urls = bases.map(function(b){ return (b ? b + '/' : '') + 'sources.json?t=' + Date.now(); });
   for (const u of urls) {
     try {
@@ -746,7 +729,6 @@ async function bmsLoadSources() {
         .map(function(s){ return {url: bmsAbs(base, s.url), label: s.label || 'Source', priority: s.priority === 0 ? 0 : 1, keep: Array.isArray(s.keep) && s.keep.length ? s.keep : null, keepNames: Array.isArray(s.keepNames) && s.keepNames.length ? s.keepNames.map(function(x){ return String(x).toLowerCase(); }) : null, forceGroup: s.forceGroup ? String(s.forceGroup) : ''}; });
       if (list.length) {
         window._bmsFilters = (j.filters && (j.filters.sportsPopularOnly || j.filters.categoryPopular)) ? Object.assign({}, BMS_DEFAULT_FILTERS, j.filters) : BMS_DEFAULT_FILTERS;
-        if (j.apps || j.downloads) { window._bmsLoadedApps = j.apps || j.downloads; bmsRenderApps(window._bmsLoadedApps); }
         BMSINFO.setExtra(j.specialDays);
         try { localStorage.setItem('bms_tv_sources', JSON.stringify({list: list, filters: window._bmsFilters, specialDays: j.specialDays || []})); } catch(e){}
         return list;
@@ -806,7 +788,8 @@ function bmsParseM3U(text, label, priority) {
     } else if (line.startsWith('#')) {
       continue;
     } else if (name !== null && /^https?:\/\//i.test(line)) {
-      out.push({name: name, logo: logo, group: group, tvgId: tvgId, url: line, label: label, priority: priority});
+      const cleanUrl = line.replace(/#[^?]*$/, '').trim();
+      if (cleanUrl) out.push({name: name, logo: logo, group: group, tvgId: tvgId, url: cleanUrl, label: label, priority: priority});
       name = null;
     }
   }
@@ -925,7 +908,46 @@ function bmsMerge(entries0) {
   return Array.from(map.values());
 }
 
-function bmsServers(ch){ return (ch.servers&&ch.servers.length)?ch.servers:[{url:ch.url,label:ch.src||'ডিফল্ট'}]; }
+const BMS_GOOD_SRV_KEY = 'bms_good_srv_v1';
+window._badSrvSet = window._badSrvSet || new Set();
+function bmsGetGoodSrvMap() {
+  try { return JSON.parse(localStorage.getItem(BMS_GOOD_SRV_KEY) || '{}') || {}; } catch(e) { return {}; }
+}
+function bmsSaveGoodSrv(ch, url) {
+  if (!ch || !url) return;
+  const key = ch.key || bmsBaseKey(ch.name || '');
+  if (!key) return;
+  try {
+    const map = bmsGetGoodSrvMap();
+    map[key] = { url: url, ts: Date.now() };
+    localStorage.setItem(BMS_GOOD_SRV_KEY, JSON.stringify(map));
+  } catch(e) {}
+}
+function bmsGetGoodSrv(ch) {
+  if (!ch) return '';
+  const key = ch.key || bmsBaseKey(ch.name || '');
+  const rec = bmsGetGoodSrvMap()[key];
+  if (!rec || !rec.url) return '';
+  if (Date.now() - (rec.ts || 0) > 7 * 24 * 3600 * 1000) return '';
+  return rec.url;
+}
+function bmsIsLowNet() {
+  try {
+    const mode = localStorage.getItem('bms_net_mode') || 'auto';
+    if (mode === 'low') return true;
+    if (mode === 'hd') return false;
+    const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (c && (c.saveData || /(^|-)2g$|^3g$/i.test(c.effectiveType || ''))) return true;
+  } catch(e) {}
+  return false;
+}
+function bmsGetNetMode() {
+  try { return localStorage.getItem('bms_net_mode') || 'auto'; } catch(e) { return 'auto'; }
+}
+function bmsServers(ch){
+  const list = (ch && ch.servers && ch.servers.length) ? ch.servers : [{url: ch.url, label: ch.src || 'ডিফল্ট'}];
+  return list;
+}
 function mapGroupToCategory(group) {
   const g = group.toLowerCase();
   if (g.includes('bangla') || g.includes('bangladesh') || g.includes('bd')) return 'বাংলাদেশ চ্যানেল';
@@ -1035,7 +1057,7 @@ async function startAutoCheck() {
   const cachedSt = cacheLoadStatus();
   const stAge = cacheAge(CACHE_ST_KEY);
 
-  if (cachedSt && CHANNELS.length > 0) {
+  if (cachedSt) {
     // ক্যাশ থেকে সব স্ট্যাটাস একসাথে বসিয়ে দেওয়া — ইউজার সাথে সাথে দেখবে
     Object.assign(window._chStatus, cachedSt);
     _showGrid();
@@ -1044,39 +1066,16 @@ async function startAutoCheck() {
     if (tc) tc.textContent = cnt;
 
     const agoTxt = _timeAgo(stAge);
-    const hasAllPriorities = CHANNELS.some(ch => ch.priority === 1);
 
-    if (stAge < CACHE_FRESH_MS && hasAllPriorities) {
+    if (stAge < CACHE_FRESH_MS) {
       // ── FRESH (< 6h): কোনো রিচেক নেই — সম্পূর্ণ স্মুথ লোডিং ────
       _setInfo(
         `<i class="fas fa-circle-check" style="color:#10b981;"></i> `+
         `${cnt} টি একটিভ চ্যানেল &nbsp;·&nbsp; `+
-        `<span style="font-size:11px;color:var(--text-dim)">ক্যাশ থেকে লোড হয়েছে — ${agoTxt}${window._srcSummary||''}</span>`,
+        `<span style="font-size:11px;color:var(--text-dim)">ক্যাশ থেকে লোড হয়েছে — ${agoTxt}</span>`,
         false
       );
       return; // ব্যাকগ্রাউন্ড কোনো রিকোয়েস্ট যাবে না
-    } else if (stAge < CACHE_FRESH_MS && !hasAllPriorities) {
-      // ক্যাশে শুধু priority 0 ছিল — বাকি ক্যাটাগরিগুলো নীরবে লোড করা (পুরনো একটিভ স্ট্যাটাস রেখে)
-      _setInfo(
-        `<i class="fas fa-circle-check" style="color:#10b981;"></i> `+
-        `${cnt} টি একটিভ চ্যানেল &nbsp;·&nbsp; `+
-        `<span style="font-size:11px;color:var(--text-dim)">সব ক্যাটাগরি লোড হচ্ছে...</span>`,
-        false
-      );
-      loadM3USources(true).then(function() {
-        window._tvRenderCats?.();
-        window._tvRenderGrid?.();
-        const act = CHANNELS.filter(ch => window._chStatus[ch.url] === 'active').length || CHANNELS.length;
-        const tc2 = document.getElementById('totalCount');
-        if (tc2) tc2.textContent = act;
-        _setInfo(
-          `<i class="fas fa-circle-check" style="color:#10b981;"></i> `+
-          `${act} টি একটিভ চ্যানেল &nbsp;·&nbsp; `+
-          `<span style="font-size:11px;color:var(--text-dim)">ক্যাশ থেকে লোড হয়েছে — ${agoTxt}${window._srcSummary||''}</span>`,
-          false
-        );
-      });
-      return;
     } else {
       // ── STALE (6-24h): ক্যাশ দেখিয়ে নীরবে ব্যাকগ্রাউন্ড রিচেক ──
       _setInfo(
@@ -1085,7 +1084,7 @@ async function startAutoCheck() {
         `<span style="font-size:11px;color:var(--text-dim)">সর্বশেষ চেক: ${agoTxt} — আপডেট চলছে...</span>`,
         true
       );
-      _bgCheck(true);
+      _bgCheck(false);
     }
     return;
   }
@@ -1309,9 +1308,20 @@ async function loadM3USources(silent) {
   const prevCount = CHANNELS.length;
   merged.forEach(function(c) {
     const sv = c.servers;
+    const goodUrl = bmsGetGoodSrv(c);
+    const isBdTSports = /t\s*sports|tsports/i.test(c.name || '') && !/\bt\s*sports\s*7\b/i.test(c.name || '');
+    sv.sort(function(a, b) {
+      const aGood = (goodUrl && a.url === goodUrl) ? -100 : 0;
+      const bGood = (goodUrl && b.url === goodUrl) ? -100 : 0;
+      const aBad = window._badSrvSet.has(a.url) ? 50 : 0;
+      const bBad = window._badSrvSet.has(b.url) ? 50 : 0;
+      const aAct = window._chStatus[a.url] === 'active' ? -10 : 0;
+      const bAct = window._chStatus[b.url] === 'active' ? -10 : 0;
+      const aThai = (isBdTSports && /thaimomo\.com/i.test(a.url)) ? 25 : 0;
+      const bThai = (isBdTSports && /thaimomo\.com/i.test(b.url)) ? 25 : 0;
+      return (aGood + aBad + aAct + aThai) - (bGood + bBad + bAct + bThai);
+    });
     c.src = sv[0].label; c.url = sv[0].url;
-    // আগের চেকে যে সার্ভার সচল পাওয়া গিয়েছিল সেটি সামনে রাখা
-    for (let i = 0; i < sv.length; i++) { if (window._chStatus[sv[i].url] === 'active') { const x = sv.splice(i,1)[0]; sv.unshift(x); c.url = x.url; c.src = x.label; break; } }
   });
   merged.sort(function(a,b){ return (a.priority*100 + bmsCatRank(a.category)) - (b.priority*100 + bmsCatRank(b.category)) || a.name.localeCompare(b.name); });
   CHANNELS.length = 0; merged.forEach(function(c){ CHANNELS.push(c); });
@@ -1371,7 +1381,7 @@ function toggleActiveFilter() {
 }
 
 /* ===== TV Logic ===== */
-const CATEGORIES = [];
+const CATEGORIES = [{"name": "বাংলাদেশ চ্যানেল", "icon": "fa-tv", "color": "#22c55e", "count": 51}, {"name": "গান", "icon": "fa-music", "color": "#eab308", "count": 54}, {"name": "সিনেমা", "icon": "fa-film", "color": "#a855f7", "count": 48}, {"name": "খেলাধুলা", "icon": "fa-futbol", "color": "#ef4444", "count": 72}, {"name": "বাংলা নিউজ", "icon": "fa-newspaper", "color": "#f97316", "count": 9}, {"name": "আন্তর্জাতিক নিউজ", "icon": "fa-globe-asia", "color": "#3b82f6", "count": 125}, {"name": "ইন্ডিয়ান বিনোদন", "icon": "fa-star", "color": "#ec4899", "count": 100}, {"name": "বিনোদন", "icon": "fa-clapperboard", "color": "#14b8a6", "count": 74}, {"name": "শিশুতোষ", "icon": "fa-child-reaching", "color": "#06b6d4", "count": 52}, {"name": "ধর্মীয়", "icon": "fa-mosque", "color": "#10b981", "count": 44}, {"name": "শিক্ষামূলক", "icon": "fa-graduation-cap", "color": "#6366f1", "count": 37}];
 const CHANNELS = []; // শুধু ৩টি প্লেলিস্ট থেকে চ্যানেল আসে
 
 function initTV() {
@@ -1435,15 +1445,14 @@ function updateFavPlayerBtn() {
     const activeAll = CHANNELS.filter(ch=>window._chStatus[ch.url]!=='dead').length;
     const favCount    = CHANNELS.filter(ch=>window._favs.has(ch.url)).length;
     const recentCount = window._recents.filter(url=>CHANNELS.find(ch=>ch.url===url)).length;
-    let html = `<div class="cat-chip" data-cat="সব" style="--chip-color:#f5b942"><i class="fas fa-layer-group"></i> সব <span class="n">(${activeAll})</span></div>`;
+    let html = `<div class="cat-chip active" data-cat="সব" style="--chip-color:#f5b942"><i class="fas fa-layer-group"></i> সব <span class="n">(${activeAll})</span></div>`;
     if (favCount > 0)
       html += `<div class="cat-chip chip-fav" data-cat="পছন্দের" style="--chip-color:#e63946"><i class="fas fa-heart"></i> পছন্দের <span class="n">(${favCount})</span></div>`;
     if (recentCount > 0)
       html += `<div class="cat-chip chip-recent" data-cat="সম্প্রতি দেখা" style="--chip-color:#8b5cf6"><i class="fas fa-clock-rotate-left"></i> সম্প্রতি দেখা <span class="n">(${recentCount})</span></div>`;
     CATEGORIES.filter(cat => CHANNELS.some(ch => ch.category === cat.name)).forEach(cat => {
       const catActiveCount = CHANNELS.filter(ch=>ch.category===cat.name&&window._chStatus[ch.url]!=='dead').length || 0;
-      const safeCat = bmsEsc(cat.name);
-      html += `<div class="cat-chip" data-cat="${safeCat}" style="--chip-color:${bmsEsc(cat.color)}"><i class="fas ${bmsEsc(cat.icon)}"></i> ${safeCat} <span class="n">(${catActiveCount})</span></div>`;
+      html += `<div class="cat-chip" data-cat="${cat.name}" style="--chip-color:${cat.color}"><i class="fas ${cat.icon}"></i> ${cat.name} <span class="n">(${catActiveCount})</span></div>`;
     });
     catsRow.innerHTML = html;
     // If current category has 0 items now, reset to সব
@@ -1497,16 +1506,13 @@ function updateFavPlayerBtn() {
       const isFav = window._favs.has(ch.url);
       const favCls = isFav ? ' faved' : '';
       const favIcon = isFav ? 'fas fa-heart' : 'far fa-heart';
-      const safeUrl = bmsEsc(ch.url);
-      const safeName = bmsEsc(ch.name);
-      const safeLogo = bmsEsc(ch.logo || DEFAULT_LOGO);
       return `<div class="ch-card ${realIdx === curIdx ? 'playing' : ''}${deadCls}${favCls}" data-idx="${realIdx}">
         <span class="ch-live">LIVE</span>
         ${badge}
-        <button class="fav-btn" data-url="${safeUrl}" title="পছন্দ"><i class="${favIcon}"></i></button>
-        <button class="share-btn" data-url="${safeUrl}" title="URL কপি করুন"><i class="fas fa-link"></i></button>
-        <div class="ch-logo-box"><img src="${safeLogo}" loading="lazy" onerror="this.onerror=null;this.src=DEFAULT_LOGO"></div>
-        <div class="ch-name">${safeName}${srvBadge}</div>
+        <button class="fav-btn" data-url="${ch.url}" title="পছন্দ"><i class="${favIcon}"></i></button>
+        <button class="share-btn" data-url="${ch.url}" title="URL কপি করুন"><i class="fas fa-link"></i></button>
+        <div class="ch-logo-box"><img src="${ch.logo || DEFAULT_LOGO}" loading="lazy" onerror="this.src=DEFAULT_LOGO"></div>
+        <div class="ch-name">${ch.name}${srvBadge}</div>
       </div>`;
     }).join('');
     grid.querySelectorAll('.ch-card').forEach(card => {
@@ -1544,60 +1550,265 @@ function updateFavPlayerBtn() {
     renderGrid();
   });
 
-  function onStreamError() {
+  function _clearPlaybackWatchers() {
+    clearTimeout(window._hlsRetryTimer); window._hlsRetryTimer = null;
+    clearTimeout(window._goodSrvTimer); window._goodSrvTimer = null;
+    clearTimeout(window._stableResetTimer); window._stableResetTimer = null;
+    clearTimeout(window._bufShowTimer); window._bufShowTimer = null;
+    clearInterval(window._stallTimer); window._stallTimer = null;
+    if (window._nativeAbort) { try { window._nativeAbort.abort(); } catch(e) {} window._nativeAbort = null; }
+  }
+  function _applyNetModeUI() {
+    const m = bmsGetNetMode();
+    document.querySelectorAll('#netModeGroup .srv-btn').forEach(b => {
+      b.classList.toggle('active-srv', b.dataset.net === m);
+    });
+  }
+  function _applyHlsQuality(hls) {
+    if (!hls || !hls.levels || !hls.levels.length) return;
+    const mode = bmsGetNetMode();
+    const low = bmsIsLowNet();
+    if (mode === 'low' || (mode === 'auto' && low)) {
+      let target = 0;
+      for (let i = 0; i < hls.levels.length; i++) {
+        const h = hls.levels[i].height || 0;
+        if (h > 0 && h <= 480) target = i;
+      }
+      hls.autoLevelCapping = target;
+      if (hls.currentLevel > target) hls.nextLevel = target;
+    } else if (mode === 'hd') {
+      hls.autoLevelCapping = -1;
+      hls.nextLevel = -1;
+    } else {
+      hls.autoLevelCapping = -1;
+    }
+  }
+  window.setBmsNetMode = function(mode) {
+    try { localStorage.setItem('bms_net_mode', mode); } catch(e) {}
+    _applyNetModeUI();
+    if (window._tvHls) {
+      _applyHlsQuality(window._tvHls);
+      showToast(mode === 'low' ? 'লো নেট মোড চালু — স্মুথলি চলবে' : mode === 'hd' ? 'HD মোড চালু' : 'অটো নেট মোড চালু');
+    } else if (curIdx >= 0) {
+      showToast(mode === 'low' ? 'লো নেট মোড চালু' : mode === 'hd' ? 'HD মোড চালু' : 'অটো নেট মোড চালু');
+      loadChannel(curIdx, { keepTried: true });
+    }
+  };
+  function _buildHlsConfig() {
+    const low = bmsIsLowNet();
+    const mode = bmsGetNetMode();
+    return {
+      enableWorker: true,
+      lowLatencyMode: false,
+      startLevel: (mode === 'low' || low) ? 0 : -1,
+      capLevelToPlayerSize: mode !== 'hd',
+      abrEwmaDefaultEstimate: (mode === 'low' || low) ? 220000 : 400000,
+      abrBandWidthFactor: 0.7,
+      abrBandWidthUpFactor: 0.6,
+      maxBufferLength: (mode === 'low' || low) ? 45 : 35,
+      maxMaxBufferLength: 100,
+      backBufferLength: 30,
+      maxBufferHole: 1.5,
+      nudgeOffset: 0.2,
+      nudgeMaxRetry: 8,
+      liveSyncDurationCount: (mode === 'low' || low) ? 5 : 4,
+      liveMaxLatencyDurationCount: 12,
+      maxLiveSyncPlaybackRate: 1.1,
+      manifestLoadingTimeOut: 15000,
+      manifestLoadingMaxRetry: 4,
+      manifestLoadingRetryDelay: 1000,
+      levelLoadingTimeOut: 15000,
+      levelLoadingMaxRetry: 4,
+      levelLoadingRetryDelay: 1000,
+      fragLoadingTimeOut: 20000,
+      fragLoadingMaxRetry: 6,
+      fragLoadingRetryDelay: 800,
+      fragLoadingMaxRetryTimeout: 10000,
+      startFragPrefetch: true
+    };
+  }
+  function onStreamError(failedPlayId) {
+    if (failedPlayId !== undefined && failedPlayId !== window._playSeq) return;
+    _clearPlaybackWatchers();
     try {
       const ch0 = CHANNELS[curIdx];
       if (ch0) {
         const servers0 = bmsServers(ch0);
-        if (Date.now() - (window._triedAt || 0) > 25000) window._tried = {};
-        window._triedAt = Date.now();
+        const curS = (window._curSrvIdx && window._curSrvIdx[curIdx]) || 0;
+        if (servers0[curS] && servers0[curS].url) window._badSrvSet.add(servers0[curS].url);
         window._tried = window._tried || {};
         const t = (window._tried[curIdx] = window._tried[curIdx] || new Set());
-        t.add((window._curSrvIdx && window._curSrvIdx[curIdx]) || 0);
+        t.add(curS);
         const nxt = servers0.findIndex((s, i) => !t.has(i));
-        if (nxt >= 0) { showToast('অন্য সার্ভার চেষ্টা হচ্ছে (সার্ভার-' + (nxt+1) + ')'); window.switchServer(curIdx, nxt); return; }
+        if (nxt >= 0) {
+          const bnNums = ["১","২","৩","৪","৫","৬","৭","৮","৯","১০"];
+          showToast('অন্য সার্ভার চেষ্টা হচ্ছে (সার্ভার-' + (bnNums[nxt] || (nxt+1)) + ')');
+          window.switchServer(curIdx, nxt, { keepTried: true });
+          return;
+        }
       }
     } catch(e) {}
     statusBox.classList.remove('hide');
     statusBox.innerHTML = '<div class="player-empty"><div class="owner-card"><img src="data:image/jpeg;base64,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" alt=""><div class="oname">মো: সুমন হাওলাদার</div><div class="ophone">মোবাইল : 01700601923</div></div>দুঃখিত, এই চ্যানেলটি এই মুহূর্তে চালু করা যাচ্ছে না।<br>অন্য চ্যানেল বেছে নিন অথবা রিলোড করুন।</div>';
   }
 
-  function loadChannel(idx) {
+  function loadChannel(idx, opts) {
+    opts = opts || {};
+    const prevIdx = curIdx;
     curIdx = idx;
     const ch = CHANNELS[idx];
+    if (!ch) return;
+    const playId = (window._playSeq = (window._playSeq || 0) + 1);
+    _clearPlaybackWatchers();
+    if (!opts.keepTried || prevIdx !== idx) {
+      window._tried = window._tried || {};
+      window._tried[idx] = new Set();
+    }
     trackRecent(ch.url);
     updateFavPlayerBtn();
+    _applyNetModeUI();
     document.getElementById('chLogo').src = ch.logo || DEFAULT_LOGO;
     document.getElementById('chTitle').textContent = ch.name;
     document.getElementById('chSub').textContent = ch.category + ' • ' + ch.group + (ch.src ? ' • ' + ch.src : '');
     statusBox.classList.remove('hide');
     statusBox.innerHTML = '<div class="spinner"></div><div>চ্যানেল লোড হচ্ছে...</div>';
-    if (window._tvHls) { window._tvHls.destroy(); window._tvHls = null; }
+    if (window._tvHls) { try { window._tvHls.destroy(); } catch(e) {} window._tvHls = null; }
     video.pause(); video.removeAttribute('src'); video.load();
     // Build server switcher
     const servers = bmsServers(ch);
     if (!window._curSrvIdx) window._curSrvIdx = {};
-    if (window._curSrvIdx[idx] === undefined) window._curSrvIdx[idx] = 0;
-    const srvRow = document.getElementById('serverRow');
+    if (window._curSrvIdx[idx] === undefined || window._curSrvIdx[idx] >= servers.length) window._curSrvIdx[idx] = 0;
+    const srvGroup = document.getElementById('serverGroup');
     const srvBtns = document.getElementById('serverBtns');
     if (servers.length > 1) {
-      srvRow.style.display = 'flex';
+      srvGroup.style.display = 'flex';
       const bnNums = ["১","২","৩","৪","৫","৬","৭","৮","৯","১০"]; srvBtns.innerHTML = servers.map((s,si) =>
         `<button class="srv-btn ${si===window._curSrvIdx[idx]?'active-srv':''}" onclick="switchServer(${idx},${si})">সার্ভার-${bnNums[si] || (si+1)}</button>`
       ).join(' ');
-    } else { srvRow.style.display = 'none'; }
-    const url = servers[window._curSrvIdx[idx] || 0]?.url || ch.url;
+    } else { srvGroup.style.display = 'none'; }
+    const activeSrv = servers[window._curSrvIdx[idx] || 0] || { url: ch.url, label: ch.src };
+    const url = activeSrv.url || ch.url;
+    let netRetries = 0, mediaRetries = 0, lastTime = -1, stuckSince = 0, nudgeSent = false, wantPlay = true;
+
+    const markPlaying = () => {
+      if (playId !== window._playSeq) return;
+      clearTimeout(window._bufShowTimer); window._bufShowTimer = null;
+      statusBox.classList.add('hide');
+      stuckSince = 0; nudgeSent = false;
+      window._badSrvSet.delete(url);
+      if (!window._goodSrvTimer) {
+        window._goodSrvTimer = setTimeout(() => {
+          if (playId === window._playSeq && !video.paused) bmsSaveGoodSrv(ch, url);
+        }, 12000);
+      }
+      if (!window._stableResetTimer) {
+        window._stableResetTimer = setTimeout(() => {
+          if (playId === window._playSeq && !video.paused) {
+            netRetries = 0; mediaRetries = 0;
+            if (window._tried && window._tried[idx]) window._tried[idx].clear();
+          }
+        }, 60000);
+      }
+    };
+
+    const showBufferingGentle = () => {
+      if (playId !== window._playSeq) return;
+      clearTimeout(window._bufShowTimer);
+      window._bufShowTimer = setTimeout(() => {
+        if (playId !== window._playSeq || video.paused) return;
+        statusBox.classList.remove('hide');
+        statusBox.innerHTML = '<div class="spinner"></div><div>বাফার হচ্ছে, একটু অপেক্ষা করুন...</div>';
+      }, 2200);
+    };
+
+    const startStallWatchdog = () => {
+      clearInterval(window._stallTimer);
+      window._stallTimer = setInterval(() => {
+        if (playId !== window._playSeq) { clearInterval(window._stallTimer); return; }
+        if (!wantPlay || video.paused || video.ended || document.hidden) { stuckSince = 0; return; }
+        const ct = video.currentTime;
+        if (ct > 0 && ct !== lastTime) {
+          lastTime = ct; stuckSince = 0; nudgeSent = false;
+          clearTimeout(window._bufShowTimer);
+          statusBox.classList.add('hide');
+          return;
+        }
+        if (!stuckSince) stuckSince = Date.now();
+        const elapsed = Date.now() - stuckSince;
+        if (elapsed > 8000 && !nudgeSent) {
+          nudgeSent = true;
+          if (window._tvHls) {
+            try { window._tvHls.startLoad(); } catch(e) {}
+            try { if (video.buffered.length) { const end = video.buffered.end(video.buffered.length - 1); if (end - ct > 2) video.currentTime = Math.min(end - 1, ct + 1); } } catch(e) {}
+          }
+        } else if (elapsed > 19000) {
+          clearInterval(window._stallTimer);
+          onStreamError(playId);
+        }
+      }, 2500);
+    };
+
+    const ac = new AbortController();
+    window._nativeAbort = ac;
+    video.addEventListener('playing', markPlaying, { signal: ac.signal });
+    video.addEventListener('canplay', () => { if (playId === window._playSeq && !video.paused) markPlaying(); }, { signal: ac.signal });
+    video.addEventListener('waiting', () => { if (playId === window._playSeq) showBufferingGentle(); }, { signal: ac.signal });
+    video.addEventListener('pause', () => { if (playId === window._playSeq) { wantPlay = false; clearTimeout(window._bufShowTimer); } }, { signal: ac.signal });
+    video.addEventListener('play', () => { if (playId === window._playSeq) wantPlay = true; }, { signal: ac.signal });
+
     if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = url;
-      video.addEventListener('loadedmetadata', () => { statusBox.classList.add('hide'); video.play().catch(() => {}); }, {once: true});
-      video.addEventListener('error', onStreamError, {once: true});
+      video.addEventListener('loadedmetadata', () => {
+        if (playId !== window._playSeq) return;
+        statusBox.classList.add('hide');
+        video.play().catch(() => {});
+        startStallWatchdog();
+      }, { once: true, signal: ac.signal });
+      video.addEventListener('error', () => {
+        if (playId !== window._playSeq) return;
+        if (netRetries < 2) {
+          netRetries++;
+          const delay = [900, 2000][netRetries - 1] || 2000;
+          showBufferingGentle();
+          window._hlsRetryTimer = setTimeout(() => {
+            if (playId !== window._playSeq) return;
+            video.src = url; video.load(); video.play().catch(() => {});
+          }, delay);
+        } else { onStreamError(playId); }
+      }, { signal: ac.signal });
     } else if (window.Hls && Hls.isSupported()) {
-      window._tvHls = new Hls({startLevel:-1, capLevelToPlayerSize:false, maxBufferLength:30, maxMaxBufferLength:120, abrEwmaDefaultEstimate:1000000, enableWorker:true});
-      window._tvHls.loadSource(url);
-      window._tvHls.attachMedia(video);
-      window._tvHls.on(Hls.Events.MANIFEST_PARSED, () => { statusBox.classList.add('hide'); video.play().catch(() => {}); });
-      window._tvHls.on(Hls.Events.ERROR, (e, data) => { if (data.fatal) onStreamError(); });
-    } else { onStreamError(); }
+      const hls = new Hls(_buildHlsConfig());
+      window._tvHls = hls;
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (playId !== window._playSeq) return;
+        _applyHlsQuality(hls);
+        statusBox.classList.add('hide');
+        video.play().catch(() => {});
+        startStallWatchdog();
+      });
+      hls.on(Hls.Events.ERROR, (e, data) => {
+        if (playId !== window._playSeq || !data || !data.fatal) return;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && netRetries < 3) {
+          netRetries++;
+          const delay = [800, 1600, 3000][netRetries - 1] || 2500;
+          showBufferingGentle();
+          window._hlsRetryTimer = setTimeout(() => {
+            if (playId !== window._playSeq || window._tvHls !== hls) return;
+            try { hls.startLoad(); } catch(err) { onStreamError(playId); }
+          }, delay);
+        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 2) {
+          mediaRetries++;
+          try {
+            if (mediaRetries === 2) hls.swapAudioCodec();
+            hls.recoverMediaError();
+          } catch(err) { onStreamError(playId); }
+        } else {
+          onStreamError(playId);
+        }
+      });
+    } else { onStreamError(playId); }
     renderGrid();
     document.getElementById('tvOverlay').scrollTo({top: 0, behavior: 'smooth'});
   }
@@ -1740,16 +1951,8 @@ function updateFavPlayerBtn() {
   }
   
   stageWrap.addEventListener('mousemove', showControls);
-  stageWrap.addEventListener('touchstart', showControls, {passive: true});
-  stageWrap.addEventListener('click', (e) => {
-      if (e.target.closest('button, input, .side-controls, .sleep-popup')) { showControls(); return; }
-      if (document.fullscreenElement && !stageWrap.classList.contains('controls-hidden')) {
-          clearTimeout(controlTimer);
-          stageWrap.classList.add('controls-hidden');
-      } else {
-          showControls();
-      }
-  });
+  stageWrap.addEventListener('touchstart', showControls);
+  stageWrap.addEventListener('click', showControls);
   
   document.addEventListener('fullscreenchange', () => {
       if (document.fullscreenElement) {
@@ -1806,15 +2009,15 @@ function updateFavPlayerBtn() {
     else if (e.key === 'Escape') { closeTV(); }
   });
 
-  window.switchServer = function(chIdx, srvIdx) {
+  window.switchServer = function(chIdx, srvIdx, opts) {
     if (!window._curSrvIdx) window._curSrvIdx = {};
     window._curSrvIdx[chIdx] = srvIdx;
-    loadChannel(chIdx);
+    loadChannel(chIdx, opts);
   };
 
-  window._tvLoadChannel = loadChannel;
   window._tvRenderGrid = renderGrid;
   window._tvRenderCats = renderCats;
+  _applyNetModeUI();
   renderCats();
   renderGrid();
 }
@@ -1822,23 +2025,17 @@ function updateFavPlayerBtn() {
 </script>
 
 <script>
-// On Load: Resume last active channel once CHANNELS finish loading
+// On Load: Resume last active channel gently once list is loaded
 window.addEventListener('load', () => {
   const lastChannel = localStorage.getItem('bms_last_active_channel');
-  if (!lastChannel) return;
-  let tries = 0;
-  const timer = setInterval(() => {
-    tries++;
-    if (typeof CHANNELS !== 'undefined' && typeof window._tvLoadChannel === 'function' && CHANNELS.length > 0) {
-      const idx = CHANNELS.findIndex(c => c.url === lastChannel);
-      if (idx !== -1) {
-        clearInterval(timer);
-        window._tvLoadChannel(idx);
-        return;
-      }
+  if (lastChannel && typeof CHANNELS !== 'undefined') {
+    const idx = CHANNELS.findIndex(c => c.url === lastChannel);
+    if (idx !== -1) {
+      setTimeout(() => {
+        if (typeof loadChannel === 'function') loadChannel(idx);
+      }, 1500);
     }
-    if (tries >= 20) clearInterval(timer);
-  }, 500);
+  }
 });
 </script>
 </body>

@@ -4,7 +4,7 @@
   "mirrors": [
     "https://bms-tv.sumon-uhf.workers.dev",
     "https://bms-tv.bondhumoholsomiti-2013-775.workers.dev",
-    "https://raw.githubusercontent.com/crimebsl23-dot/bms-tv/main"
+    "https://crimebsl23-dot.github.io/bms"
   ],
   "mirrors_note": "সাইটের আসল ঠিকানাগুলো (একটি বন্ধ হলে অ্যাপ/ওয়েব পরেরটি ব্যবহার করে)। নতুন ঠিকানা যোগ করতে এখানে লিখলেই অ্যাপ-ওয়েব পরের বার থেকে সেটাও চেষ্টা করবে — অ্যাপ নতুন করে বানাতে হয় না। সম্পর্কিত লিংক (যেমন playlist.m3u, BondhumohalTV.apk) যে ঠিকানা সাড়া দিয়েছে সেটার সাথে জোড়া হয়।",
   "sources": [
