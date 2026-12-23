@@ -4,7 +4,7 @@
   "mirrors": [
     "https://bms-tv.sumon-uhf.workers.dev",
     "https://bms-tv.bondhumoholsomiti-2013-775.workers.dev",
-    "https://crimebsl23-dot.github.io/bms"
+    "https://raw.githubusercontent.com/crimebsl23-dot/bms-tv/main"
   ],
   "mirrors_note": "সাইটের আসল ঠিকানাগুলো (একটি বন্ধ হলে অ্যাপ/ওয়েব পরেরটি ব্যবহার করে)। নতুন ঠিকানা যোগ করতে এখানে লিখলেই অ্যাপ-ওয়েব পরের বার থেকে সেটাও চেষ্টা করবে — অ্যাপ নতুন করে বানাতে হয় না। সম্পর্কিত লিংক (যেমন playlist.m3u, BondhumohalTV.apk) যে ঠিকানা সাড়া দিয়েছে সেটার সাথে জোড়া হয়।",
   "sources": [
@@ -147,25 +147,25 @@
   "downloads": {
     "apk": {
       "label": "অ্যান্ড্রয়েড অ্যাপ (APK)",
-      "url": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV.apk"
+      "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV.apk"
     },
     "exe": {
       "label": "উইন্ডোজ অ্যাপ (EXE)",
-      "url": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV-Setup.exe"
+      "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Setup.exe"
     }
   },
   "apps": {
     "android": {
       "label": "অ্যান্ড্রয়েড অ্যাপ (APK)",
-      "url": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV.apk"
+      "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV.apk"
     },
     "windows": {
       "label": "উইন্ডোজ ইনস্টলার (Setup EXE)",
-      "url": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV-Setup.exe"
+      "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Setup.exe"
     },
     "windows_portable": {
       "label": "উইন্ডোজ পোর্টেবল (ইনস্টল ছাড়া)",
-      "url": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV-Portable.exe"
+      "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Portable.exe"
     }
   },
   "apps_note": "অ্যাপ ডাউনলোড লিংক (GitHub Releases — ভাইরাস-স্ক্যান সতর্কতা ছাড়া সরাসরি ডাউনলোড)। নতুন ভার্সন দিতে Releases-এ নতুন release বানিয়ে একই নামের ফাইল দিন।",
@@ -528,14 +528,14 @@
       "versionCode": 17,
       "versionName": "1.7.1",
       "force": true,
-      "url": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV.apk",
+      "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV.apk",
       "notes": "বাধ্যতামূলক আপডেট: সমিতির সাইট এখন অ্যাপের ভেতরেই (প্রিন্ট, রিপোর্ট পপআপ, মেনু সহ), নতুন GitHub লিংক ও বিকল্প লিংক; লোগো নেই এমন চ্যানেলে বন্ধুমহল টিভির লোগো"
     },
     "windows": {
       "version": "1.9.5",
       "force": true,
-      "url": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV-Setup.exe",
-      "portableUrl": "https://github.com/crimebsl23-dot/bms/releases/latest/download/BondhumohalTV-Portable.exe",
+      "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Setup.exe",
+      "portableUrl": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Portable.exe",
       "notes": "বাধ্যতামূলক আপডেট: সমিতির ওয়েবসাইট এখন নতুন GitHub লিংকে খুলবে (না খুললে বিকল্প লিংক)"
     }
   },
