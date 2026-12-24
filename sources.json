@@ -14,11 +14,6 @@
       "url": "playlist.m3u"
     },
     {
-      "label": "Playlist One",
-      "priority": 0,
-      "url": "https://liljnnprtqwoimmsjuhy.supabase.co/storage/v1/object/public/IPTV-Network/Auto%20Update/playlist_one.m3u"
-    },
-    {
       "label": "Playlist Two",
       "priority": 0,
       "url": "https://liljnnprtqwoimmsjuhy.supabase.co/storage/v1/object/public/IPTV-Network/Auto%20Update/playlist_two.m3u"
