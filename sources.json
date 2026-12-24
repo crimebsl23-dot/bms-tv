@@ -14,6 +14,11 @@
       "url": "playlist.m3u"
     },
     {
+      "label": "Playlist One",
+      "priority": 0,
+      "url": "https://liljnnprtqwoimmsjuhy.supabase.co/storage/v1/object/public/IPTV-Network/Auto%20Update/playlist_one.m3u"
+    },
+    {
       "label": "Playlist Two",
       "priority": 0,
       "url": "https://liljnnprtqwoimmsjuhy.supabase.co/storage/v1/object/public/IPTV-Network/Auto%20Update/playlist_two.m3u"
@@ -520,18 +525,18 @@
   "update": {
     "note": "নতুন অ্যাপ ভার্সন বের করলে এখানে সংখ্যা বাড়ান — অ্যাপ খুললেই আপডেট করতে বলবে। force=true হলে আপডেট না করে অ্যাপ চলবে না। Android-এ versionCode (পূর্ণ সংখ্যা, build.gradle-এর সাথে মেলে), Windows-এ version (যেমন 1.5.0, package.json-এর সাথে মেলে)।",
     "android": {
-      "versionCode": 18,
-      "versionName": "1.7.2",
+      "versionCode": 17,
+      "versionName": "1.7.1",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV.apk",
-      "notes": "টি স্পোর্টসসহ কিছু চ্যানেলে বারবার থেমে যাওয়া ঠিক করা হয়েছে — ধীর সার্ভার নিজে থেকে বদলায়, ভালো সার্ভার মনে রাখে"
+      "notes": "বাধ্যতামূলক আপডেট: সমিতির সাইট এখন অ্যাপের ভেতরেই (প্রিন্ট, রিপোর্ট পপআপ, মেনু সহ), নতুন GitHub লিংক ও বিকল্প লিংক; লোগো নেই এমন চ্যানেলে বন্ধুমহল টিভির লোগো"
     },
     "windows": {
-      "version": "1.9.6",
+      "version": "1.9.5",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Setup.exe",
       "portableUrl": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Portable.exe",
-      "notes": "টি স্পোর্টসসহ কিছু চ্যানেলে বারবার থেমে যাওয়া ঠিক করা হয়েছে — ধীর সার্ভার নিজে থেকে বদলায়, ভালো সার্ভার মনে রাখে"
+      "notes": "বাধ্যতামূলক আপডেট: সমিতির ওয়েবসাইট এখন নতুন GitHub লিংকে খুলবে (না খুললে বিকল্প লিংক)"
     }
   },
   "specialDays": [],
