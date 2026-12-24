@@ -527,11 +527,11 @@
       "notes": "T Sports-সহ লাইভ স্ট্রিমে আটকে যাওয়া কমানো হয়েছে; ত্রুটির আসল কারণ এখন স্ক্রিনে দেখায়"
     },
     "windows": {
-      "version": "1.9.6",
+      "version": "1.9.7",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Setup.exe",
       "portableUrl": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Portable.exe",
-      "notes": "টি স্পোর্টসসহ কিছু চ্যানেলে বারবার থেমে যাওয়া ঠিক করা হয়েছে — ধীর সার্ভার নিজে থেকে বদলায়, ভালো সার্ভার মনে রাখে"
+      "notes": "T Sports-সহ লাইভ স্ট্রিমে আটকে যাওয়া কমানো হয়েছে; ত্রুটির কারণ স্ক্রিনে দেখায়"
     }
   },
   "specialDays": [],
