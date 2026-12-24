@@ -14,6 +14,11 @@
       "url": "playlist.m3u"
     },
     {
+      "label": "Playlist One",
+      "priority": 0,
+      "url": "https://liljnnprtqwoimmsjuhy.supabase.co/storage/v1/object/public/IPTV-Network/Auto%20Update/playlist_one.m3u"
+    },
+    {
       "label": "Playlist Two",
       "priority": 0,
       "url": "https://liljnnprtqwoimmsjuhy.supabase.co/storage/v1/object/public/IPTV-Network/Auto%20Update/playlist_two.m3u"
@@ -137,6 +142,18 @@
         "my tv"
       ],
       "forceGroup": "Bangladesh"
+    },
+    {
+      "label": "BDIX Bangla & Indian",
+      "priority": 1,
+      "keep": [
+        "বাংলাদেশ চ্যানেল",
+        "বাংলা নিউজ",
+        "ইন্ডিয়ান বিনোদন",
+        "সিনেমা",
+        "সঙ্গীত"
+      ],
+      "url": "https://raw.githubusercontent.com/saeidrahmanbd/BDIX-IPTV/main/IPTV-Playlist.m3u"
     }
   ],
   "downloads": {
@@ -520,18 +537,18 @@
   "update": {
     "note": "নতুন অ্যাপ ভার্সন বের করলে এখানে সংখ্যা বাড়ান — অ্যাপ খুললেই আপডেট করতে বলবে। force=true হলে আপডেট না করে অ্যাপ চলবে না। Android-এ versionCode (পূর্ণ সংখ্যা, build.gradle-এর সাথে মেলে), Windows-এ version (যেমন 1.5.0, package.json-এর সাথে মেলে)।",
     "android": {
-      "versionCode": 19,
-      "versionName": "1.7.3",
+      "versionCode": 20,
+      "versionName": "1.7.4",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV.apk",
-      "notes": "T Sports-সহ লাইভ স্ট্রিমে আটকে যাওয়া কমানো হয়েছে; ত্রুটির আসল কারণ এখন স্ক্রিনে দেখায়"
+      "notes": "T Sports-সহ লাইভ স্ট্রিমে আটকে যাওয়া কমানো, ত্রুটির কারণ স্ক্রিনে দেখা, একই স্ট্রিমের ডুপ্লিকেট সার্ভার কমানো"
     },
     "windows": {
-      "version": "1.9.7",
+      "version": "1.9.8",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Setup.exe",
       "portableUrl": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Portable.exe",
-      "notes": "T Sports-সহ লাইভ স্ট্রিমে আটকে যাওয়া কমানো হয়েছে; ত্রুটির কারণ স্ক্রিনে দেখায়"
+      "notes": "T Sports-সহ লাইভ স্ট্রিমে আটকে যাওয়া কমানো, ত্রুটির কারণ স্ক্রিনে দেখা, একই স্ট্রিমের ডুপ্লিকেট সার্ভার কমানো"
     }
   },
   "specialDays": [],
