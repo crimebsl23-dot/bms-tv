@@ -537,18 +537,18 @@
   "update": {
     "note": "নতুন অ্যাপ ভার্সন বের করলে এখানে সংখ্যা বাড়ান — অ্যাপ খুললেই আপডেট করতে বলবে। force=true হলে আপডেট না করে অ্যাপ চলবে না। Android-এ versionCode (পূর্ণ সংখ্যা, build.gradle-এর সাথে মেলে), Windows-এ version (যেমন 1.5.0, package.json-এর সাথে মেলে)।",
     "android": {
-      "versionCode": 21,
-      "versionName": "1.7.5",
+      "versionCode": 22,
+      "versionName": "1.7.6",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV.apk",
-      "notes": "দুর্বল নেটে স্মুথ চলা (আটকালে নিজে কোয়ালিটি কমে), T Sports-এ আটকানো কমানো, ত্রুটির কারণ স্ক্রিনে, ডুপ্লিকেট সার্ভার কমানো"
+      "notes": "ব্যাকগ্রাউন্ড চ্যানেল-যাচাই এখন ভিডিও চলাকালীন থামে, ডেটা সেভার (সর্বোচ্চ ৪৮০p) মেনুতে যোগ হয়েছে, বাফার আরও ভারসাম্যপূর্ণ"
     },
     "windows": {
-      "version": "1.9.9",
+      "version": "1.9.10",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Setup.exe",
       "portableUrl": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Portable.exe",
-      "notes": "দুর্বল নেটে স্মুথ চলা (আটকালে নিজে কোয়ালিটি কমে), T Sports-এ আটকানো কমানো, ত্রুটির কারণ স্ক্রিনে, ডুপ্লিকেট সার্ভার কমানো"
+      "notes": "ব্যাকগ্রাউন্ড চ্যানেল-যাচাই এখন ভিডিও চলাকালীন থামে, ডেটা সেভার (সর্বোচ্চ ৪৮০p) মেনুতে যোগ হয়েছে, লাইভ-সিঙ্ক টিউনিং"
     }
   },
   "specialDays": [],
