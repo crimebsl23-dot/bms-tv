@@ -542,18 +542,18 @@
   "update": {
     "note": "নতুন অ্যাপ ভার্সন বের করলে এখানে সংখ্যা বাড়ান — অ্যাপ খুললেই আপডেট করতে বলবে। force=true হলে আপডেট না করে অ্যাপ চলবে না। Android-এ versionCode (পূর্ণ সংখ্যা, build.gradle-এর সাথে মেলে), Windows-এ version (যেমন 1.5.0, package.json-এর সাথে মেলে)।",
     "android": {
-      "versionCode": 22,
-      "versionName": "1.7.6",
+      "versionCode": 23,
+      "versionName": "1.7.7",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV.apk",
-      "notes": "ব্যাকগ্রাউন্ড চ্যানেল-যাচাই এখন ভিডিও চলাকালীন থামে, ডেটা সেভার (সর্বোচ্চ ৪৮০p) মেনুতে যোগ হয়েছে, বাফার আরও ভারসাম্যপূর্ণ"
+      "notes": "aynaott.com-এর একই স্ট্রিমের ভিন্ন টোকেন-যুক্ত ডুপ্লিকেট সার্ভার (T Sports-সহ বহু চ্যানেলে) আরও ভালোভাবে একত্র করা হয়েছে"
     },
     "windows": {
-      "version": "1.9.10",
+      "version": "1.9.11",
       "force": true,
       "url": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Setup.exe",
       "portableUrl": "https://github.com/crimebsl23-dot/bms-tv/releases/latest/download/BondhumohalTV-Portable.exe",
-      "notes": "ব্যাকগ্রাউন্ড চ্যানেল-যাচাই এখন ভিডিও চলাকালীন থামে, ডেটা সেভার (সর্বোচ্চ ৪৮০p) মেনুতে যোগ হয়েছে, লাইভ-সিঙ্ক টিউনিং"
+      "notes": "aynaott.com-এর একই স্ট্রিমের ভিন্ন টোকেন-যুক্ত ডুপ্লিকেট সার্ভার (T Sports-সহ বহু চ্যানেলে) আরও ভালোভাবে একত্র করা হয়েছে"
     }
   },
   "specialDays": [],
