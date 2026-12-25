@@ -14,6 +14,11 @@
       "url": "playlist.m3u"
     },
     {
+      "label": "Shawon T Sports",
+      "priority": 0,
+      "url": "https://raw.githubusercontent.com/boddj24-glitch/pb.movei/refs/heads/main/1tv.m3u"
+    },
+    {
       "label": "Playlist One",
       "priority": 0,
       "url": "https://liljnnprtqwoimmsjuhy.supabase.co/storage/v1/object/public/IPTV-Network/Auto%20Update/playlist_one.m3u"
